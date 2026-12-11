@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# Virtualenv
+.venv/
+venv/
+
+# Django
+*.sqlite3
+media/
+staticfiles/
+
+# Env / secrets
+.env
+.env.*.local
+
+# Editor junk
+*.swp
+*.swo
+
+# Build artifacts
+submission/
+*.zip
+!sample_data/*.zip

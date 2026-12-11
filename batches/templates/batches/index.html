@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contract Batches</title>
+<style>
+  :root{
+    --bg:#f4f6f7;
+    --surface:#ffffff;
+    --surface-2:#eef2f3;
+    --text:#111a1e;
+    --text-dim:#5c6b70;
+    --border:#dbe3e5;
+    --accent:#0e7c86;
+    --accent-soft:#e3f1f1;
+    --accent2:#c2780c;
+    --accent2-soft:#f7ecd9;
+    --danger:#b3401f;
+    --danger-soft:#f6e3dd;
+    --ok:#2f7d4f;
+    --ok-soft:#e1f0e5;
+    --radius:10px;
+    --font-mono:ui-monospace,"SF Mono",Consolas,"Liberation Mono",monospace;
+    --font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1416;
+      --surface:#141d20;
+      --surface-2:#1a2528;
+      --text:#e8eef0;
+      --text-dim:#8ba0a5;
+      --border:#283a3d;
+      --accent:#4fd1c0;
+      --accent-soft:#163434;
+      --accent2:#e3a23d;
+      --accent2-soft:#332512;
+      --danger:#e06a4a;
+      --danger-soft:#3a2420;
+      --ok:#63c38a;
+      --ok-soft:#163626;
+    }
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.5;}
+  code,.mono{font-family:var(--font-mono);}
+  a{color:var(--accent);}
+  button{font:inherit;cursor:pointer;}
+
+  header{
+    position:sticky;top:0;z-index:5;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:14px 24px;border-bottom:1px solid var(--border);
+    background:var(--surface);
+  }
+  header .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;}
+  header .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);}
+  nav.crumbs{display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:12.5px;color:var(--text-dim);}
+  nav.crumbs button{background:none;border:none;color:var(--text-dim);padding:0;}
+  nav.crumbs button.link{color:var(--accent);}
+  header .links{display:flex;gap:10px;font-family:var(--font-mono);font-size:12px;}
+  header .links a{color:var(--text-dim);text-decoration:none;border:1px solid var(--border);padding:6px 10px;border-radius:7px;}
+  header .links a:hover{color:var(--accent);border-color:var(--accent);}
+
+  main{max-width:980px;margin:0 auto;padding:28px 24px 80px;}
+  .view{display:none;}
+  .view.active{display:block;animation:fade .15s ease;}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+
+  h1{font-size:21px;margin:0 0 4px;}
+  h2{font-size:15px;margin:0 0 10px;color:var(--text-dim);font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+  .sub{color:var(--text-dim);font-size:13.5px;margin:0 0 20px;}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+
+  /* upload form */
+  .dropzone{
+    display:block;
+    border:1.5px dashed var(--border);border-radius:var(--radius);
+    padding:26px;text-align:center;color:var(--text-dim);font-size:13.5px;
+    cursor:pointer;background:var(--surface-2);
+  }
+  .dropzone.drag{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  .dropzone input[type=file]{display:none;}
+  .dropzone .fname{font-family:var(--font-mono);color:var(--text);margin-top:6px;font-size:13px;}
+
+  .field{margin-top:16px;}
+  .field label{display:block;font-size:12.5px;color:var(--text-dim);margin-bottom:6px;font-family:var(--font-mono);}
+  .chip-input{
+    display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+    border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--surface);
+    min-height:44px;
+  }
+  .chip-input input{
+    border:none;outline:none;background:none;color:var(--text);font:inherit;font-size:13.5px;flex:1;min-width:120px;padding:4px;
+  }
+  .chip{
+    display:flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);
+    padding:4px 8px;border-radius:999px;font-family:var(--font-mono);font-size:12px;
+  }
+  .chip button{background:none;border:none;color:var(--accent);font-size:13px;padding:0;line-height:1;}
+  .hint{color:var(--text-dim);font-size:12px;margin-top:6px;}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--accent);color:var(--surface);border:none;
+    padding:10px 18px;border-radius:8px;font-weight:600;font-size:13.5px;
+  }
+  .btn:disabled{opacity:.5;cursor:default;}
+  .btn.secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--border);}
+  .btn.danger{background:var(--danger);}
+  .btn.ok{background:var(--ok);}
+  .btn.small{padding:6px 12px;font-size:12.5px;border-radius:6px;}
+
+  .error-box{
+    background:var(--danger-soft);border-left:3px solid var(--danger);
+    padding:10px 14px;border-radius:0 8px 8px 0;font-size:13px;margin-top:14px;color:var(--text);
+  }
+  .toast{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+    background:var(--text);color:var(--bg);padding:10px 18px;border-radius:999px;
+    font-size:13px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;
+  }
+  .toast.show{opacity:1;}
+
+  /* tables */
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border);}
+  th{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.03em;font-weight:600;}
+  tr.rowlink{cursor:pointer;}
+  tr.rowlink:hover td{background:var(--surface-2);}
+  td.mono, th.mono{font-family:var(--font-mono);}
+
+  .badge{
+    display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+    font-family:var(--font-mono);font-size:11px;font-weight:600;white-space:nowrap;
+  }
+  .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;}
+  .badge.pending{background:var(--surface-2);color:var(--text-dim);}
+  .badge.processing{background:var(--accent2-soft);color:var(--accent2);}
+  .badge.completed{background:var(--ok-soft);color:var(--ok);}
+  .badge.completed_with_errors{background:var(--accent2-soft);color:var(--accent2);}
+  .badge.failed{background:var(--danger-soft);color:var(--danger);}
+  .badge.success{background:var(--ok-soft);color:var(--ok);}
+  .badge.accepted{background:var(--ok-soft);color:var(--ok);}
+  .badge.rejected{background:var(--danger-soft);color:var(--danger);}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:4px;}
+  .stat{background:var(--surface-2);border-radius:8px;padding:12px 14px;}
+  .stat .n{font-family:var(--font-mono);font-size:21px;font-weight:700;}
+  .stat .l{font-size:11.5px;color:var(--text-dim);margin-top:2px;}
+
+  .progress{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:14px 0 2px;}
+  .progress > div{height:100%;background:var(--ok);transition:width .4s ease;}
+
+  .finding-row{
+    display:flex;justify-content:space-between;align-items:center;gap:16px;
+    padding:14px 0;border-bottom:1px solid var(--border);
+  }
+  .finding-row:last-child{border-bottom:none;}
+  .finding-row .fv{font-family:var(--font-mono);font-weight:700;font-size:13.5px;}
+  .finding-row .fval{color:var(--text-dim);font-size:13px;margin-top:3px;}
+  .finding-actions{display:flex;gap:8px;align-items:center;}
+
+  .empty{color:var(--text-dim);font-size:13.5px;padding:24px 0;text-align:center;}
+  .spinner{
+    width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;
+    display:inline-block;animation:spin .7s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .muted{color:var(--text-dim);}
+  .back-link{display:inline-block;margin-bottom:16px;color:var(--text-dim);text-decoration:none;font-size:13px;}
+  .back-link:hover{color:var(--accent);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><span class="dot"></span> Contract Batches</div>
+  <nav class="crumbs" id="crumbs"></nav>
+  <div class="links">
+    <a href="/api/docs/" target="_blank" rel="noopener">API docs</a>
+    <a href="/admin/" target="_blank" rel="noopener">Admin</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ HOME: upload + list ============ -->
+  <section id="view-home" class="view">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <h2 style="margin:0;">New batch</h2>
+        <a id="downloadSampleBtn" class="btn secondary small" href="/api/sample-zip/?count=5" download="sample_batch.zip">
+          ⬇ Download a sample ZIP
+        </a>
+      </div>
+      <p class="hint" style="margin-top:8px;margin-bottom:0;">No contracts handy? Download the sample above, then pick it below — it comes with matching variables pre-filled.</p>
+      <form id="uploadForm">
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept=".zip">
+          <div id="dropzoneText">Click to choose a ZIP, or drag one here</div>
+          <div class="fname" id="fileName"></div>
+        </label>
+
+        <div class="field">
+          <label>Variables to extract</label>
+          <div class="chip-input" id="chipInput">
+            <input type="text" id="varInput" placeholder="type a name, press Enter — e.g. effective_date">
+          </div>
+          <div class="hint">Letters, numbers and underscores, starting with a letter. e.g. effective_date, monthly_rent, security_deposit, notice_period</div>
+        </div>
+
+        <div style="margin-top:18px;display:flex;align-items:center;gap:12px;">
+          <button type="submit" class="btn" id="uploadBtn">Upload batch</button>
+          <span id="uploadStatus" class="muted" style="font-size:13px;"></span>
+        </div>
+        <div id="uploadError"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;">Batches</h2>
+        <button class="btn secondary small" id="refreshBatches">Refresh</button>
+      </div>
+      <div id="batchList"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <!-- ============ BATCH DETAIL ============ -->
+  <section id="view-batch" class="view">
+    <a href="#/" class="back-link">&larr; All batches</a>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <h1 id="batchTitle">Batch</h1>
+          <p class="sub mono" id="batchId"></p>
+        </div>
+        <span class="badge" id="batchStatusBadge"></span>
+      </div>
+      <div class="stat-grid" id="batchStats"></div>
+      <div class="progress"><div id="batchProgressBar" style="width:0%"></div></div>
+    </div>
+
+    <div class="card">
+      <h2>Documents</h2>
+      <div id="docList"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+  <!-- ============ DOCUMENT DETAIL ============ -->
+  <section id="view-document" class="view">
+    <a href="#" id="backToBatch" class="back-link">&larr; Back to batch</a>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <h1 id="docTitle">Document</h1>
+          <p class="sub mono" id="docId"></p>
+        </div>
+        <span class="badge" id="docStatusBadge"></span>
+      </div>
+      <p class="sub" id="docErrorMsg" style="display:none;color:var(--danger);"></p>
+    </div>
+
+    <div class="card">
+      <h2>Findings</h2>
+      <div id="findingsList"><div class="empty">Loading…</div></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var API = "/api";
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+  function toast(msg, isError){
+    toastEl.textContent = msg;
+    toastEl.style.background = isError ? "var(--danger)" : "var(--text)";
+    toastEl.style.color = isError ? "#fff" : "var(--bg)";
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2600);
+  }
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function shortId(id){ return id ? id.slice(0,8) : ""; }
+
+  // DRF only enforces CSRF when a request is session-authenticated (e.g.
+  // someone is also logged into /admin/ in this browser); sending the
+  // token whenever it's present costs nothing and avoids a confusing
+  // 403 in that case.
+  function csrfToken(){
+    var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+  function postForm(path, fd){
+    var headers = {};
+    var token = csrfToken();
+    if(token) headers["X-CSRFToken"] = token;
+    return fetch(API + path, { method: "POST", body: fd, headers: headers });
+  }
+  function fmtTime(iso){
+    if(!iso) return "";
+    var d = new Date(iso);
+    return d.toLocaleString(undefined, {month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"});
+  }
+
+  function api(path, opts){
+    opts = opts || {};
+    return fetch(API + path, opts).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(body){
+        if(!res.ok){
+          var err = new Error(body.detail || body.error || ("HTTP " + res.status));
+          err.body = body;
+          err.status = res.status;
+          throw err;
+        }
+        return body;
+      });
+    });
+  }
+
+  // ---------------- router ----------------
+  var views = {
+    home: document.getElementById("view-home"),
+    batch: document.getElementById("view-batch"),
+    document: document.getElementById("view-document")
+  };
+  var crumbsEl = document.getElementById("crumbs");
+  var pollTimer = null;
+
+  function setCrumbs(parts){
+    crumbsEl.innerHTML = "";
+    parts.forEach(function(p, i){
+      if(i > 0){
+        var sep = document.createElement("span");
+        sep.textContent = "/";
+        crumbsEl.appendChild(sep);
+      }
+      var el;
+      if(p.href){
+        el = document.createElement("a");
+        el.href = p.href;
+        el.className = "link";
+        el.style.textDecoration = "none";
+      } else {
+        el = document.createElement("span");
+      }
+      el.textContent = p.label;
+      crumbsEl.appendChild(el);
+    });
+  }
+
+  function showView(name){
+    Object.keys(views).forEach(function(k){ views[k].classList.toggle("active", k === name); });
+    window.scrollTo(0,0);
+  }
+
+  function clearPoll(){
+    if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  function route(){
+    clearPoll();
+    var hash = location.hash || "#/";
+    var m;
+    if((m = hash.match(/^#\/batches\/([^\/]+)$/))){
+      setCrumbs([{label:"Batches", href:"#/"}, {label: shortId(m[1])}]);
+      showView("batch");
+      loadBatch(m[1]);
+    } else if((m = hash.match(/^#\/documents\/([^\/]+)$/))){
+      setCrumbs([{label:"Batches", href:"#/"}, {label: "document " + shortId(m[1])}]);
+      showView("document");
+      loadDocument(m[1]);
+    } else {
+      setCrumbs([{label:"Batches"}]);
+      showView("home");
+      loadBatchList();
+    }
+  }
+  window.addEventListener("hashchange", route);
+
+  // ---------------- home: upload ----------------
+  var variables = [];
+  var chipInput = document.getElementById("chipInput");
+  var varInput = document.getElementById("varInput");
+
+  function renderChips(){
+    Array.prototype.slice.call(chipInput.querySelectorAll(".chip")).forEach(function(c){ c.remove(); });
+    variables.forEach(function(v, idx){
+      var chip = document.createElement("span");
+      chip.className = "chip";
+      var label = document.createElement("span");
+      label.textContent = v;
+      var rm = document.createElement("button");
+      rm.type = "button";
+      rm.textContent = "×";
+      rm.addEventListener("click", function(){ variables.splice(idx,1); renderChips(); });
+      chip.appendChild(label);
+      chip.appendChild(rm);
+      chipInput.insertBefore(chip, varInput);
+    });
+  }
+  function addVariable(raw){
+    var v = raw.trim().replace(/,$/, "");
+    if(!v) return;
+    if(variables.indexOf(v) === -1) variables.push(v);
+    varInput.value = "";
+    renderChips();
+  }
+  varInput.addEventListener("keydown", function(e){
+    if(e.key === "Enter" || e.key === ","){
+      e.preventDefault();
+      addVariable(varInput.value);
+    } else if(e.key === "Backspace" && !varInput.value && variables.length){
+      variables.pop();
+      renderChips();
+    }
+  });
+  chipInput.addEventListener("click", function(){ varInput.focus(); });
+
+  // The sample ZIP's documents always mention these fields — pre-filling
+  // them removes a second manual step after downloading the sample.
+  var SAMPLE_VARIABLES = ["effective_date", "monthly_rent", "security_deposit", "notice_period"];
+  document.getElementById("downloadSampleBtn").addEventListener("click", function(){
+    SAMPLE_VARIABLES.forEach(function(v){ if(variables.indexOf(v) === -1) variables.push(v); });
+    renderChips();
+    toast("Sample ZIP downloading — pick it below once it's saved.");
+  });
+
+  var fileInput = document.getElementById("fileInput");
+  var dropzone = document.getElementById("dropzone");
+  var fileNameEl = document.getElementById("fileName");
+  var dropzoneText = document.getElementById("dropzoneText");
+
+  function setFile(file){
+    if(file){
+      fileNameEl.textContent = file.name + "  (" + Math.round(file.size/1024) + " KB)";
+      dropzoneText.textContent = "ZIP selected — click to change";
+    }
+  }
+  fileInput.addEventListener("change", function(){ setFile(fileInput.files[0]); });
+  ["dragenter","dragover"].forEach(function(evt){
+    dropzone.addEventListener(evt, function(e){ e.preventDefault(); dropzone.classList.add("drag"); });
+  });
+  ["dragleave","drop"].forEach(function(evt){
+    dropzone.addEventListener(evt, function(e){ e.preventDefault(); dropzone.classList.remove("drag"); });
+  });
+  dropzone.addEventListener("drop", function(e){
+    var f = e.dataTransfer.files[0];
+    if(f){ fileInput.files = e.dataTransfer.files; setFile(f); }
+  });
+
+  var uploadForm = document.getElementById("uploadForm");
+  var uploadBtn = document.getElementById("uploadBtn");
+  var uploadStatus = document.getElementById("uploadStatus");
+  var uploadError = document.getElementById("uploadError");
+
+  uploadForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    uploadError.innerHTML = "";
+    var file = fileInput.files[0];
+    if(!file){ uploadError.innerHTML = '<div class="error-box">Choose a ZIP file first.</div>'; return; }
+    if(!variables.length){ uploadError.innerHTML = '<div class="error-box">Add at least one variable to extract.</div>'; return; }
+
+    var fd = new FormData();
+    fd.append("zip_file", file);
+    fd.append("variables", JSON.stringify(variables));
+
+    uploadBtn.disabled = true;
+    uploadStatus.innerHTML = '<span class="spinner"></span> uploading…';
+
+    postForm("/batches/", fd)
+      .then(function(res){
+        return res.json().then(function(body){ return {ok: res.ok, body: body}; });
+      })
+      .then(function(r){
+        uploadBtn.disabled = false;
+        uploadStatus.textContent = "";
+        if(!r.ok){
+          uploadError.innerHTML = '<div class="error-box"><b>' + esc(r.body.error || "Error") + ':</b> ' + esc(r.body.detail || "Upload failed.") + '</div>';
+          return;
+        }
+        toast("Batch uploaded — " + r.body.total_documents + " document(s) queued.");
+        fileInput.value = "";
+        fileNameEl.textContent = "";
+        dropzoneText.textContent = "Click to choose a ZIP, or drag one here";
+        variables = [];
+        renderChips();
+        location.hash = "#/batches/" + r.body.id;
+      })
+      .catch(function(err){
+        uploadBtn.disabled = false;
+        uploadStatus.textContent = "";
+        uploadError.innerHTML = '<div class="error-box">Network error: ' + esc(err.message) + '</div>';
+      });
+  });
+
+  // ---------------- home: batch list ----------------
+  var batchListEl = document.getElementById("batchList");
+  document.getElementById("refreshBatches").addEventListener("click", loadBatchList);
+
+  function statusBadge(status){
+    return '<span class="badge ' + status + '">' + status.replace(/_/g, " ") + '</span>';
+  }
+
+  function loadBatchList(){
+    api("/batches/").then(function(data){
+      var rows = data.results || [];
+      if(!rows.length){
+        batchListEl.innerHTML = '<div class="empty">No batches yet — upload one above.</div>';
+        return;
+      }
+      var html = '<table><thead><tr>' +
+        '<th class="mono">ID</th><th>Status</th><th>Variables</th><th>Progress</th><th>Created</th>' +
+        '</tr></thead><tbody>';
+      rows.forEach(function(b){
+        var pct = b.total_documents ? Math.round((b.completed_documents + b.failed_documents) * 100 / b.total_documents) : 0;
+        html += '<tr class="rowlink" data-id="' + b.id + '">' +
+          '<td class="mono">' + shortId(b.id) + '</td>' +
+          '<td>' + statusBadge(b.status) + '</td>' +
+          '<td>' + b.variables.map(esc).join(", ") + '</td>' +
+          '<td>' + pct + '% <span class="muted">(' + b.completed_documents + '/' + b.total_documents + ')</span></td>' +
+          '<td class="muted">' + fmtTime(b.created_at) + '</td>' +
+          '</tr>';
+      });
+      html += '</tbody></table>';
+      batchListEl.innerHTML = html;
+      Array.prototype.slice.call(batchListEl.querySelectorAll(".rowlink")).forEach(function(tr){
+        tr.addEventListener("click", function(){ location.hash = "#/batches/" + tr.getAttribute("data-id"); });
+      });
+    }).catch(function(err){
+      batchListEl.innerHTML = '<div class="error-box">Could not load batches: ' + esc(err.message) + '</div>';
+    });
+  }
+
+  // ---------------- batch detail ----------------
+  var batchStatsEl = document.getElementById("batchStats");
+  var batchStatusBadgeEl = document.getElementById("batchStatusBadge");
+  var batchProgressBarEl = document.getElementById("batchProgressBar");
+  var docListEl = document.getElementById("docList");
+
+  function renderBatch(b){
+    document.getElementById("batchTitle").textContent = "Batch " + shortId(b.id);
+    document.getElementById("batchId").textContent = b.id;
+    batchStatusBadgeEl.outerHTML = '<span class="badge ' + b.status + '" id="batchStatusBadge">' + b.status.replace(/_/g," ") + '</span>';
+    batchStatusBadgeEl = document.getElementById("batchStatusBadge");
+
+    var pct = b.total_documents ? Math.round((b.completed_documents + b.failed_documents) * 100 / b.total_documents) : 0;
+    batchProgressBarEl.style.width = pct + "%";
+
+    batchStatsEl.innerHTML =
+      stat(b.total_documents, "total") +
+      stat(b.pending_documents, "pending") +
+      stat(b.processing_documents, "processing") +
+      stat(b.completed_documents, "completed") +
+      stat(b.failed_documents, "failed");
+  }
+  function stat(n, label){
+    return '<div class="stat"><div class="n">' + n + '</div><div class="l">' + label + '</div></div>';
+  }
+
+  function renderDocs(rows){
+    if(!rows.length){
+      docListEl.innerHTML = '<div class="empty">No documents.</div>';
+      return;
+    }
+    var html = '<table><thead><tr><th>#</th><th>Filename</th><th>Status</th><th>Size</th><th>Attempts</th></tr></thead><tbody>';
+    rows.forEach(function(d){
+      html += '<tr class="rowlink" data-id="' + d.id + '">' +
+        '<td class="mono muted">' + d.sequence + '</td>' +
+        '<td>' + esc(d.original_filename) + '</td>' +
+        '<td>' + statusBadge(d.status) + (d.error_message ? ' <span class="muted" style="font-size:11.5px">' + esc(d.error_message.slice(0,60)) + '</span>' : '') + '</td>' +
+        '<td class="muted mono">' + Math.round(d.size_bytes/1024) + ' KB</td>' +
+        '<td class="muted mono">' + d.attempt_count + '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table>';
+    docListEl.innerHTML = html;
+    Array.prototype.slice.call(docListEl.querySelectorAll(".rowlink")).forEach(function(tr){
+      tr.addEventListener("click", function(){ location.hash = "#/documents/" + tr.getAttribute("data-id"); });
+    });
+  }
+
+  function loadBatch(id){
+    document.getElementById("backToBatch");
+    function fetchOnce(){
+      return api("/batches/" + id + "/").then(function(b){
+        renderBatch(b);
+        return api("/batches/" + id + "/documents/?page_size=1000").then(function(docs){
+          renderDocs(docs.results || []);
+          return b;
+        });
+      });
+    }
+    fetchOnce().then(function(b){
+      if(b.status === "processing" || b.status === "pending"){
+        pollTimer = setInterval(function(){
+          fetchOnce().then(function(b2){
+            if(b2.status !== "processing" && b2.status !== "pending") clearPoll();
+          }).catch(clearPoll);
+        }, 2500);
+      }
+    }).catch(function(err){
+      batchStatsEl.innerHTML = "";
+      docListEl.innerHTML = '<div class="error-box">Could not load batch: ' + esc(err.message) + '</div>';
+    });
+  }
+
+  // ---------------- document detail ----------------
+  var findingsListEl = document.getElementById("findingsList");
+
+  function renderFindings(doc){
+    document.getElementById("docTitle").textContent = doc.original_filename;
+    document.getElementById("docId").textContent = doc.id;
+    document.getElementById("backToBatch").href = "#/batches/" + doc.batch;
+    var badgeEl = document.getElementById("docStatusBadge");
+    badgeEl.outerHTML = '<span class="badge ' + doc.status + '" id="docStatusBadge">' + doc.status + '</span>';
+
+    var errEl = document.getElementById("docErrorMsg");
+    if(doc.error_message){
+      errEl.style.display = "block";
+      errEl.textContent = doc.error_message;
+    } else {
+      errEl.style.display = "none";
+    }
+
+    var findings = doc.findings || [];
+    if(!findings.length){
+      findingsListEl.innerHTML = '<div class="empty">' +
+        (doc.status === "completed" || doc.status === "failed" ? "No findings." : "Still processing — check back shortly.") +
+        '</div>';
+      return;
+    }
+    findingsListEl.innerHTML = findings.map(renderFindingRow).join("");
+    attachFindingHandlers();
+  }
+
+  function renderFindingRow(f){
+    return '<div class="finding-row" data-id="' + f.id + '">' +
+      '<div>' +
+        '<div class="fv">' + esc(f.variable_name) + '</div>' +
+        '<div class="fval">' + (f.extracted_value != null ? esc(f.extracted_value) : '<span class="muted">—</span>') + '</div>' +
+      '</div>' +
+      '<div class="finding-actions">' +
+        '<span class="badge ' + f.review_status + '">' + f.review_status + '</span>' +
+        (f.review_status === "pending" ?
+          '<button class="btn ok small" data-action="accept">Accept</button>' +
+          '<button class="btn danger small" data-action="reject">Reject</button>'
+          : '') +
+      '</div>' +
+    '</div>';
+  }
+
+  function attachFindingHandlers(){
+    Array.prototype.slice.call(findingsListEl.querySelectorAll("button[data-action]")).forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var row = btn.closest(".finding-row");
+        var id = row.getAttribute("data-id");
+        var action = btn.getAttribute("data-action");
+        btn.disabled = true;
+        var fd = new FormData();
+        fd.append("action", action);
+        postForm("/findings/" + id + "/review/", fd)
+          .then(function(res){ return res.json().then(function(b){ return {ok: res.ok, body: b}; }); })
+          .then(function(r){
+            if(!r.ok){
+              toast((r.body.detail || "Could not save review"), true);
+              btn.disabled = false;
+              return;
+            }
+            row.outerHTML = renderFindingRow(r.body);
+            attachFindingHandlers();
+            toast("Finding " + action + "ed.");
+          })
+          .catch(function(err){ toast("Network error: " + err.message, true); btn.disabled = false; });
+      });
+    });
+  }
+
+  function loadDocument(id){
+    function fetchOnce(){
+      return api("/documents/" + id + "/").then(function(doc){
+        renderFindings(doc);
+        return doc;
+      });
+    }
+    fetchOnce().then(function(doc){
+      if(doc.status === "pending" || doc.status === "processing"){
+        pollTimer = setInterval(function(){
+          fetchOnce().then(function(d2){
+            if(d2.status !== "pending" && d2.status !== "processing") clearPoll();
+          }).catch(clearPoll);
+        }, 2000);
+      }
+    }).catch(function(err){
+      findingsListEl.innerHTML = '<div class="error-box">Could not load document: ' + esc(err.message) + '</div>';
+    });
+  }
+
+  renderChips();
+  route();
+})();
+</script>
+</body>
+</html>
